@@ -1,7 +1,6 @@
 import unittest
 from part2 import (
     Sign,
-    Interval,
     sign_from_int,
     sign_join,
     sign_add,
@@ -40,13 +39,13 @@ class TestAbstractDomains(unittest.TestCase):
 
 
 class TestAbstractInterpretationSoundness(unittest.TestCase):
-    """Проверка корректности (теорема о безопасности / soundness) на разных входах."""
+    """Проверка корректности (soundness) абстрактной интерпретации на разных входах."""
 
     def verify_soundness_for_inputs(self, a: int, b: int) -> None:
         abs_state = abstract_interpret_procedure(a, b)
         conc_state = concrete_procedure(a, b)
 
-        for var_name, (abs_sign, abs_iv) in abs_state.items():
+        for var_name, abs_sign in abs_state.items():
             conc_val = conc_state[var_name]
             if conc_val is None:
                 continue
@@ -56,45 +55,42 @@ class TestAbstractInterpretationSoundness(unittest.TestCase):
                 {conc_sign, Sign.TOP},
                 f"Нарушение корректности знака для {var_name}: {conc_sign} не покрыт {abs_sign}",
             )
-            self.assertFalse(abs_iv.is_bot)
-            self.assertLessEqual(abs_iv.low, conc_val)
-            self.assertGreaterEqual(abs_iv.high, conc_val)
 
     def test_branch_then_positive_diff(self) -> None:
         """Случай a > b (выполняется ветка if и цикл while)."""
         self.verify_soundness_for_inputs(5, 2)
         res = abstract_interpret_procedure(5, 2)
-        self.assertEqual(res["diff"][0], Sign.POS)
-        self.assertEqual(res["pos_acc"][0], Sign.POS)
-        self.assertEqual(res["result"][0], Sign.POS)
-        self.assertEqual(res["penalty"][0], Sign.BOT)
+        self.assertEqual(res["diff"], Sign.POS)
+        self.assertEqual(res["pos_acc"], Sign.POS)
+        self.assertEqual(res["result"], Sign.POS)
+        self.assertEqual(res["penalty"], Sign.BOT)
 
     def test_branch_else_zero_diff(self) -> None:
         """Случай a == b (выполняется ветка else, diff == 0)."""
         self.verify_soundness_for_inputs(4, 4)
         res = abstract_interpret_procedure(4, 4)
-        self.assertEqual(res["diff"][0], Sign.ZERO)
-        self.assertEqual(res["penalty"][0], Sign.NEG)
-        self.assertEqual(res["neg_acc"][0], Sign.NEG)
-        self.assertEqual(res["result"][0], Sign.NEG)
-        self.assertEqual(res["step"][0], Sign.BOT)
+        self.assertEqual(res["diff"], Sign.ZERO)
+        self.assertEqual(res["penalty"], Sign.NEG)
+        self.assertEqual(res["neg_acc"], Sign.NEG)
+        self.assertEqual(res["result"], Sign.NEG)
+        self.assertEqual(res["step"], Sign.BOT)
 
     def test_branch_else_negative_diff(self) -> None:
         """Случай a < b (выполняется ветка else, diff < 0)."""
         self.verify_soundness_for_inputs(-3, 4)
         res = abstract_interpret_procedure(-3, 4)
-        self.assertEqual(res["diff"][0], Sign.NEG)
-        self.assertEqual(res["result"][0], Sign.NEG)
-        self.assertEqual(res["result"][1], Interval(-11, -11))
+        self.assertEqual(res["diff"], Sign.NEG)
+        self.assertEqual(res["neg_acc"], Sign.NEG)
+        self.assertEqual(res["result"], Sign.NEG)
 
     def test_negative_inputs_with_positive_diff(self) -> None:
         """Оба входных аргумента отрицательны, но a > b (-2 > -6)."""
         self.verify_soundness_for_inputs(-2, -6)
         res = abstract_interpret_procedure(-2, -6)
-        self.assertEqual(res["a"][0], Sign.NEG)
-        self.assertEqual(res["b"][0], Sign.NEG)
-        self.assertEqual(res["diff"][0], Sign.POS)
-        self.assertEqual(res["result"][0], Sign.POS)
+        self.assertEqual(res["a"], Sign.NEG)
+        self.assertEqual(res["b"], Sign.NEG)
+        self.assertEqual(res["diff"], Sign.POS)
+        self.assertEqual(res["result"], Sign.POS)
 
 
 if __name__ == "__main__":
