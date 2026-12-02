@@ -21,13 +21,13 @@
 1. **Часть 1 (Примитивно-рекурсивный вычислитель):**  
    Произвести программную реализацию вычислителя заданной математической функции над целыми числами исключительно средствами базисных примитивно-рекурсивных функций ($Z$, $S$, $P_i^n$), оператора суперпозиции и оператора примитивной рекурсии (с учетом ограничений машинных целых чисел `INT32_MIN` .. `INT32_MAX`):
 
-   $$f(x, y) = \begin{cases} 1, & \text{если } \dfrac{x}{y} \text{ представляет собой правильную дробь } (\vert{}x\vert{} < \vert{}y\vert{},\; y \ne 0), \\ 0, & \text{если } \dfrac{x}{y} \text{ представляет собой неправильную дробь } (\vert{}x\vert{} \ge \vert{}y\vert{},\; y \ne 0), \\ -1, & \text{если } y = 0. \end{cases}$$
+$$f(x, y) = \begin{cases} 1, & \text{если } \dfrac{x}{y} \text{ представляет собой правильную дробь } (\vert{}x\vert{} < \vert{}y\vert{},\; y \ne 0), \\ 0, & \text{если } \dfrac{x}{y} \text{ представляет собой неправильную дробь } (\vert{}x\vert{} \ge \vert{}y\vert{},\; y \ne 0), \\ -1, & \text{если } y = 0. \end{cases}$$
 
    Привести примеры работы программной реализации и модульные тесты.
 
 2. **Часть 2 (Абстрактная интерпретация и дополнительный доменный анализ):**  
-   Для программной процедуры объемом не менее 10 строк кода без учета комментариев выполнить статический анализ методом абстрактной интерпретации и определить знаки всех переменных в домене $L_{\mathrm{sign}} = \{\bot, -, 0, +, \top\}$.  
-   **Дополнительное задание (+1 балл):** провести параллельный анализ в интервальном домене $L_{\mathrm{int}} = \{\bot\} \cup \{[l, u] \mid l \le u\}$ с применением оператора расширения (widening $\nabla$) в циклах и редукцией интервалов в уточненные знаки.
+   Для программной процедуры объемом не менее 10 строк кода без учета комментариев выполнить статический анализ методом абстрактной интерпретации и определить знаки всех переменных в домене $L_{\mathrm{sign}} = \lbrace \bot, -, 0, +, \top \rbrace$.  
+   **Дополнительное задание (+1 балл):** провести параллельный анализ в интервальном домене $L_{\mathrm{int}} = \lbrace \bot \rbrace \cup \lbrace [l, u] \mid l \le u \rbrace$ с применением оператора расширения (widening $\nabla$) в циклах и редукцией интервалов в уточненные знаки.
 
 ---
 
@@ -35,7 +35,7 @@
 
 ### 3.1. Математическая формализация
 
-Поскольку классическая теория примитивно-рекурсивных функций (ПРФ) определена над множеством неотрицательных целых чисел $\mathbb{N}_0 = \{0, 1, 2, \dots\}$, для вычисления функции над целыми числами $\mathbb{Z}$ применяется конструктивное кодирование:
+Поскольку классическая теория примитивно-рекурсивных функций (ПРФ) определена над множеством неотрицательных целых чисел $\mathbb{N}_0 = \lbrace 0, 1, 2, \dots \rbrace$, для вычисления функции над целыми числами $\mathbb{Z}$ применяется конструктивное кодирование:
 
 1. **Кодирование целых чисел парой натуральных:**  
    Каждое целое число $z \in \mathbb{Z}$ представляется парой $(p, n) \in \mathbb{N}_0^2$ такой, что $z = p - n$:
@@ -44,43 +44,43 @@
 
    При таком представлении модуль числа выражается через примитивно-рекурсивное сложение:
 
-   $$\vert{}z\vert{} = \mathrm{abs\_z}(p, n) = \mathrm{add}(p, n) = p + n$$
+$$\vert{}z\vert{} = \mathrm{absZ}(p, n) = \mathrm{add}(p, n) = p + n$$
 
 2. **Построение базовых ПРФ из аксиоматического базиса ($Z$, $S$, $P_i^n$):**
    * **Предшественник:**
 
-     $$\mathrm{pred}(0) = 0, \quad \mathrm{pred}(y + 1) = P_1^2(y, \mathrm{pred}(y)) = y$$
+$$\mathrm{pred}(0) = 0, \quad \mathrm{pred}(y + 1) = P_1^2(y, \mathrm{pred}(y)) = y$$
 
    * **Сложение:**
 
-     $$\mathrm{add}(x, 0) = P_1^1(x) = x, \quad \mathrm{add}(x, y + 1) = S(P_3^3(x, y, \mathrm{add}(x, y)))$$
+$$\mathrm{add}(x, 0) = P_1^1(x) = x, \quad \mathrm{add}(x, y + 1) = S(P_3^3(x, y, \mathrm{add}(x, y)))$$
 
    * **Усеченное вычитание (monus):**
 
-     $$\mathrm{sub}(x, 0) = P_1^1(x) = x, \quad \mathrm{sub}(x, y + 1) = \mathrm{pred}(P_3^3(x, y, \mathrm{sub}(x, y)))$$
+$$\mathrm{sub}(x, 0) = P_1^1(x) = x, \quad \mathrm{sub}(x, y + 1) = \mathrm{pred}(P_3^3(x, y, \mathrm{sub}(x, y)))$$
 
    * **Сигнум и инвертированный сигнум:**
 
-     $$\mathrm{sg}(0) = 0, \quad \mathrm{sg}(y + 1) = 1; \qquad \overline{\mathrm{sg}}(0) = 1, \quad \overline{\mathrm{sg}}(y + 1) = 0$$
+$$\mathrm{sg}(0) = 0, \quad \mathrm{sg}(y + 1) = 1; \qquad \overline{\mathrm{sg}}(0) = 1, \quad \overline{\mathrm{sg}}(y + 1) = 0$$
 
    * **Предикат строгого неравенства на $\mathbb{N}_0$:**
 
-     $$\mathrm{lt\_nat}(x, y) = \mathrm{sg}(\mathrm{sub}(y, x)) = \begin{cases} 1, & x < y, \\ 0, & x \ge y. \end{cases}$$
+$$\mathrm{ltNat}(x, y) = \mathrm{sg}(\mathrm{sub}(y, x)) = \begin{cases} 1, & x < y, \\ 0, & x \ge y. \end{cases}$$
 
-3. **Суперпозиция целевой функции в кодах $\mathbb{N}_0^4 \to \{0, 1, 2\}$:**  
+3. **Суперпозиция целевой функции в кодах $\mathbb{N}_0^4 \to \lbrace 0, 1, 2 \rbrace$:**  
    Для закодированных аргументов $(p_x, n_x, p_y, n_y)$ определяются:
-   * $\vert{}x\vert{} = \mathrm{abs\_z}(p_x, n_x)$, $\quad \vert{}y\vert{} = \mathrm{abs\_z}(p_y, n_y)$;
-   * индикатор нулевого знаменателя: $\mathrm{is\_y\_zero} = \overline{\mathrm{sg}}(\vert{}y\vert{})$;
-   * индикатор правильной дроби: $\mathrm{is\_proper} = \mathrm{lt\_nat}(\vert{}x\vert{}, \vert{}y\vert{})$.
+   * $\vert{}x\vert{} = \mathrm{absZ}(p_x, n_x)$, $\quad \vert{}y\vert{} = \mathrm{absZ}(p_y, n_y)$;
+   * индикатор нулевого знаменателя: $\mathrm{isYZero} = \overline{\mathrm{sg}}(\vert{}y\vert{})$;
+   * индикатор правильной дроби: $\mathrm{isProper} = \mathrm{ltNat}(\vert{}x\vert{}, \vert{}y\vert{})$.
 
    Итоговая ПРФ вычисляет код результата в $\mathbb{N}_0$:
 
-   $$f_{\mathrm{PRF}}(p_x, n_x, p_y, n_y) = \mathrm{add}\bigl(\overline{\mathrm{sg}}(\mathrm{is\_y\_zero}),\; \mathrm{is\_proper}\bigr) \in \{0, 1, 2\}$$
+$$f_{\mathrm{PRF}}(p_x, n_x, p_y, n_y) = \mathrm{add}\bigl(\overline{\mathrm{sg}}(\mathrm{isYZero}),\; \mathrm{isProper}\bigr) \in \lbrace 0, 1, 2 \rbrace$$
 
-   Декодирование результата из $\mathbb{N}_0$ в $\{-1, 0, 1\}$:
-   * код `0` $\to -1$ (при $y = 0$: $\overline{\mathrm{sg}}(1) = 0$, $\mathrm{lt\_nat}(\vert{}x\vert{}, 0) = 0 \implies 0 + 0 = 0$);
-   * код `1` $\to 0$ (при $y \ne 0$ и $\vert{}x\vert{} \ge \vert{}y\vert{}$: $\overline{\mathrm{sg}}(0) = 1$, $\mathrm{lt\_nat}(\vert{}x\vert{}, \vert{}y\vert{}) = 0 \implies 1 + 0 = 1$);
-   * код `2` $\to 1$ (при $y \ne 0$ и $\vert{}x\vert{} < \vert{}y\vert{}$: $\overline{\mathrm{sg}}(0) = 1$, $\mathrm{lt\_nat}(\vert{}x\vert{}, \vert{}y\vert{}) = 1 \implies 1 + 1 = 2$).
+   Декодирование результата из $\mathbb{N}_0$ в $\lbrace -1, 0, 1 \rbrace$:
+   * код `0` $\to -1$ (при $y = 0$: $\overline{\mathrm{sg}}(1) = 0$, $\mathrm{ltNat}(\vert{}x\vert{}, 0) = 0 \implies 0 + 0 = 0$);
+   * код `1` $\to 0$ (при $y \ne 0$ и $\vert{}x\vert{} \ge \vert{}y\vert{}$: $\overline{\mathrm{sg}}(0) = 1$, $\mathrm{ltNat}(\vert{}x\vert{}, \vert{}y\vert{}) = 0 \implies 1 + 0 = 1$);
+   * код `2` $\to 1$ (при $y \ne 0$ и $\vert{}x\vert{} < \vert{}y\vert{}$: $\overline{\mathrm{sg}}(0) = 1$, $\mathrm{ltNat}(\vert{}x\vert{}, \vert{}y\vert{}) = 1 \implies 1 + 1 = 2$).
 
 ### 3.2. Исходный код вычислителя (`part1.py`)
 
@@ -162,26 +162,26 @@ f_prf_coded = compose(add, compose(nsg, is_y_zero_proj), is_proper_proj)
 
 ### 4.2. Математическая модель абстрактных доменов
 
-1. **Обязательный домен знаков $L_{\mathrm{sign}} = \{\bot, -, 0, +, \top\}$:**
-Образует полную решетку конечной высоты ($h = 2$) с частичным порядком $\bot \sqsubseteq \{-, 0, +\} \sqsubseteq \top$, где:
+1. **Обязательный домен знаков $L_{\mathrm{sign}} = \lbrace \bot, -, 0, +, \top \rbrace$:**
+Образует полную решетку конечной высоты ($h = 2$) с частичным порядком $\bot \sqsubseteq \lbrace -, 0, + \rbrace \sqsubseteq \top$, где:
 * $\bot$ — недостижимое состояние (пустое множество значений $\emptyset$);
-* $-$ — строго отрицательные числа $\{z \in \mathbb{Z} \mid z < 0\}$;
-* $0$ — нулевое значение $\{0\}$;
-* $+$ — строго положительные числа $\{z \in \mathbb{Z} \mid z > 0\}$;
+* $-$ — строго отрицательные числа $\lbrace z \in \mathbb{Z} \mid z < 0 \rbrace$;
+* $0$ — нулевое значение $\lbrace 0 \rbrace$;
+* $+$ — строго положительные числа $\lbrace z \in \mathbb{Z} \mid z > 0 \rbrace$;
 * $\top$ — произвольное целое число $\mathbb{Z}$.
 
 
 Абстрактные операции сложения ($+^{\sharp}$), вычитания ($-^{\sharp}$) и умножения ($\times^{\sharp}$) определены согласно стандартным таблицам Кэли для знаковой арифметики (например, $+ +^{\sharp} + = +$, $- +^{\sharp} - = -$, $+ +^{\sharp} - = \top$).
 2. **Дополнительный интервальный домен $L_{\mathrm{int}}$ (+1 балл):**
-Элементами решетки являются $\bot$ и замкнутые интервалы $[l, u]$, где $l \in \mathbb{Z} \cup \{-\infty\}$, $u \in \mathbb{Z} \cup \{+\infty\}$, $l \le u$.
+Элементами решетки являются $\bot$ и замкнутые интервалы $[l, u]$, где $l \in \mathbb{Z} \cup \lbrace -\infty \rbrace$, $u \in \mathbb{Z} \cup \lbrace +\infty \rbrace$, $l \le u$.
 * **Операция объединения ($\sqcup$):** $[l_1, u_1] \sqcup [l_2, u_2] = [\min(l_1, l_2), \max(u_1, u_2)]$.
 * **Оператор расширения (widening $\nabla$):** применяется в заголовке цикла `while` (строка 8) для обеспечения сходимости за конечное число итераций:
+
+
+
 $$[l_1, u_1] \nabla [l_2, u_2] = \bigl[\text{if } l_2 < l_1 \text{ then } -\infty \text{ else } l_1,\; \text{if } u_2 > u_1 \text{ then } +\infty \text{ else } u_1\bigr]$$
 
-
 * **Редукция (сужение) состояния:** на ветке `if diff > 0` интервал переменной `diff` пересекается с $[1, +\infty)$, а на ветке `else` — с $(-\infty, 0]$, что позволяет точно отсекать недостижимые ветви (присваивая их локальным переменным значение $\bot$).
-
-
 
 ### 4.3. Результаты анализа и проверка корректности (Soundness)
 
